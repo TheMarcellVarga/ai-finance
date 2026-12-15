@@ -16,7 +16,6 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useEducationState } from "@/lib/education-state";
@@ -27,10 +26,6 @@ import {
   type Lesson,
   learningModules,
 } from "@/lib/education";
-
-function moduleAccent(module: LearningModule) {
-  return module.order % 3 === 0 ? "cyan" : module.order % 3 === 1 ? "amber" : "violet";
-}
 
 function moduleDisplayNumber(module: LearningModule) {
   return String(module.order + 1);
@@ -69,120 +64,97 @@ function SafeBoundary() {
   );
 }
 
-function LocalSaveStatus({ hydrated, persistenceError }: { hydrated: boolean; persistenceError: string | null }) {
-  return <p className={`font-mono text-[0.62rem] uppercase tracking-[0.15em] ${persistenceError ? "text-amber-100" : "text-zinc-300"}`}>{persistenceError ? "Local save unavailable" : hydrated ? "Account-scoped browser record" : "Loading study record"}</p>;
-}
-
 export function EducationDashboard() {
   const { state, hydrated, persistenceError } = useEducationState();
   const allLessons = getAllLessons();
-  const completedLessons = allLessons.filter((lesson) => currentLessonProgress(lesson, state.progress)?.status === "completed").length;
-  const nextModule = learningModules.find((module) => module.lessons.some((lesson) => currentLessonProgress(lesson, state.progress)?.status !== "completed")) ?? learningModules.at(-1)!;
-  const inProgressLesson = allLessons.find((lesson) => currentLessonProgress(lesson, state.progress)?.status === "in_progress")
-    ?? nextModule.lessons.find((lesson) => currentLessonProgress(lesson, state.progress)?.status !== "completed")
+  const status = (lesson: Lesson) => currentLessonProgress(lesson, state.progress)?.status;
+  const completed = allLessons.filter(lesson => status(lesson) === "completed").length;
+  const nextLesson = allLessons.find(lesson => status(lesson) === "in_progress")
+    ?? allLessons.find(lesson => status(lesson) !== "completed")
     ?? allLessons[0];
-  const artifactCount = state.artifacts.length;
-  const overallPercent = allLessons.length ? Math.round((completedLessons / allLessons.length) * 100) : 0;
-  const summaryCards: Array<{ value: number; label: string; description: string; Icon: LucideIcon }> = [
-    { value: learningModules.length, label: "Modules", description: "From account boundaries to governance", Icon: BookOpenCheck },
-    { value: 6, label: "Labs", description: "Math, assumptions, and market mechanics", Icon: FlaskConical },
-    { value: artifactCount, label: "Artifacts", description: "Decisions you can revisit", Icon: Target },
+  const nextModule = learningModules.find(module => module.lessons.includes(nextLesson))!;
+  const tools = [
+    { label: "Practice labs", href: "/app/learn/labs", Icon: FlaskConical },
+    { label: "Playbook", href: "/app/playbook", Icon: Target },
+    { label: "Journal", href: "/app/journal", Icon: BookOpenCheck },
+    { label: "Review", href: "/app/review", Icon: Check },
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="education-hero relative overflow-hidden px-1 py-2 sm:px-2 sm:py-4">
-        <div className="relative grid gap-10 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-center">
-          <div className="education-hero-copy max-w-3xl">
-            <h1 className="type-display max-w-2xl text-4xl text-white sm:text-6xl">Build a process you can inspect.</h1>
-            <p className="mt-5 max-w-2xl text-sm leading-6 text-zinc-300/80">
-              Process over prediction: an original, interactive course for reading the Market Monitor, defining mechanical rules, sizing risk, testing evidence, and reviewing behavior without pretending uncertainty is gone.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="rounded-[0.95rem] px-5">
-                <Link href={`/app/learn/${nextModule.slug}/${inProgressLesson.slug}`}>
-                  {completedLessons > 0 ? "Continue study" : `Start with module ${moduleDisplayNumber(nextModule)}`}
-                  <ArrowRight data-icon="inline-end" aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-[0.95rem] px-5">
-                <Link href="/app/crypto-monitor">
-                  Open Market Monitor
-                  <ExternalLink data-icon="inline-end" aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="type-display">Learn</h1>
+        <Link href="/app/crypto-monitor" className="inline-flex min-h-11 items-center gap-2 text-sm text-cyan-200 hover:text-white">
+          Market monitor <ArrowRight size={16} />
+        </Link>
+      </header>
+
+      <section className="study-focus">
+        <div>
+          <h2>{nextLesson.title}</h2>
+          <p>{nextLesson.objective}</p>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <Button asChild size="lg">
+              <Link href={`/app/learn/${nextModule.slug}/${nextLesson.slug}`}>
+                {completed === allLessons.length ? "Review course" : completed || status(nextLesson) === "in_progress" ? "Continue learning" : "Start lesson"}
+                <ArrowRight size={16} />
+              </Link>
+            </Button>
+            <span className="inline-flex items-center gap-2 text-sm text-zinc-300">
+              <Clock3 size={15} /> {nextLesson.estimatedMinutes} min
+            </span>
           </div>
-          <div className="education-record-card rounded-[1rem] border border-white/[0.09] bg-black/25 p-5 shadow-[0_24px_70px_rgba(0,0,0,0.24)] backdrop-blur-xl">
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-zinc-300">Your study record</p>
-              <LocalSaveStatus hydrated={hydrated} persistenceError={persistenceError} />
-            </div>
-            <div className="mt-7">
-              <div className="flex items-end justify-between gap-4">
-                <p className="font-mono text-4xl tracking-[-0.04em] text-white">{overallPercent}<span className="ml-1 text-lg text-cyan-100/70">%</span></p>
-                <p className="pb-1 text-right text-xs text-zinc-300">{completedLessons} of {allLessons.length} lessons</p>
-              </div>
-              <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/[0.08]" role="progressbar" aria-label="Study progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overallPercent}>
-                <span className="block h-full rounded-full bg-cyan-200/75 transition-[width]" style={{ width: `${overallPercent}%` }} />
-              </div>
-              <p className="mt-4 text-xs leading-5 text-zinc-300">{artifactCount} saved learning artifact{artifactCount === 1 ? "" : "s"}. Progress rewards evidence and consistency, never profit.</p>
-            </div>
+        </div>
+        <div>
+          <h3>Course progress</h3>
+          <p><strong>{completed}</strong> of {allLessons.length} lessons</p>
+          <div className="lesson-track" role="progressbar" aria-label="Lessons completed" aria-valuenow={completed} aria-valuemin={0} aria-valuemax={allLessons.length}>
+            {allLessons.map(lesson => <span key={lesson.id} data-status={status(lesson)} />)}
           </div>
+          <p className="text-xs">
+            {persistenceError ? "Local save unavailable" : hydrated ? "Saved in this browser for your account" : "Loading progress…"}
+          </p>
         </div>
       </section>
 
-      <SafeBoundary />
-
-      <section className="glass-surface rounded-[1rem] px-5 py-4 sm:px-6" aria-label="Learning summary">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {summaryCards.map(({ value, label, description, Icon }) => (
-            <article key={label} className="relative py-2 sm:px-5 sm:first:pl-0 sm:not-last:border-r sm:not-last:border-white/[0.08] sm:last:pr-0">
-              <div className="flex items-start justify-between gap-3"><p className="text-xs uppercase tracking-[0.15em] text-zinc-300">{label}</p><Icon className="size-4 text-cyan-100/75" aria-hidden="true" /></div>
-              <p className="mt-4 font-mono text-3xl tracking-[-0.04em] text-white">{value}</p>
-              <p className="mt-2 text-xs leading-5 text-zinc-300">{description}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div><p className="type-label text-xs uppercase text-cyan-100/75">The curriculum</p><h2 className="type-card-title mt-3 text-2xl text-white">Nine modules. One study loop.</h2></div>
-          <p className="hidden font-mono text-[0.62rem] uppercase tracking-[0.15em] text-zinc-300 sm:block">Read · practice · document · review</p>
-        </div>
-        <div className="grid gap-3 lg:grid-cols-2">
-          {learningModules.map((module) => {
+      <div className="grid items-start gap-8 lg:grid-cols-[1fr_18rem] xl:gap-16">
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="type-card-title text-2xl">Curriculum</h2>
+            <span className="text-sm text-zinc-400">{learningModules.length} modules</span>
+          </div>
+          {learningModules.map(module => {
             const progress = moduleProgress(module, state.progress);
-            const accent = moduleAccent(module);
             return (
-              <Link key={module.id} href={`/app/learn/${module.slug}`} className={`group glass-surface rounded-[1.05rem] p-5 transition hover:-translate-y-0.5 hover:bg-[#0c1415] ${accent === "amber" ? "hover:border-amber-200/20" : accent === "violet" ? "hover:border-violet-200/20" : "hover:border-cyan-200/20"}`}>
-                <div className="flex items-start gap-4">
-                  <ModuleGlyph module={module} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-4"><p className="text-xs uppercase tracking-[0.14em] text-zinc-300">Module {moduleDisplayNumber(module)}</p><span className="font-mono text-[0.65rem] text-cyan-100/65">{progress.completed}/{progress.total}</span></div>
-                    <h3 className="type-card-title mt-2 text-xl text-white">{module.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-zinc-300">{module.description}</p>
-                    <div className="mt-5 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]"><span className="block h-full rounded-full bg-cyan-200/70" style={{ width: `${progress.percent}%` }} /></div><span className="text-[0.68rem] text-zinc-300">{statusLabel(progress.completed === progress.total ? "completed" : progress.completed > 0 ? "in_progress" : undefined)}</span><ChevronRight className="size-4 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-cyan-100" aria-hidden="true" /></div>
-                    <p className="mt-4 text-[0.68rem] uppercase tracking-[0.12em] text-amber-100/60">Artifact · {module.artifactLabel}</p>
-                  </div>
+              <Link key={module.id} href={`/app/learn/${module.slug}`} className="course-row">
+                <span className="font-mono text-sm text-cyan-200">{module.number}</span>
+                <div>
+                  <h3>{module.title}</h3>
+                  <p>{module.description}</p>
                 </div>
+                <span className="whitespace-nowrap font-mono text-xs text-zinc-400">
+                  {progress.completed} / {progress.total}<span className="sr-only"> lessons complete</span>
+                </span>
+                <ChevronRight className="size-4 text-zinc-400" aria-hidden="true" />
               </Link>
             );
           })}
-        </div>
-      </section>
-
-      <section>
-        <div className="mb-4"><p className="type-label text-xs uppercase text-cyan-100/75">Study loop</p><h2 className="type-card-title mt-3 text-2xl text-white">Turn a lesson into a practice artifact.</h2></div>
-        <div className="grid gap-4 lg:grid-cols-3">
-          {[
-            ["Labs", "Make the arithmetic visible before you trust the story.", "/app/learn/labs", FlaskConical],
-            ["Playbook", "Write boundaries, rules, sizing, and governance.", "/app/playbook", Target],
-            ["Journal + review", "Capture observations, behavior, and evidence quality.", "/app/journal", BookOpenCheck],
-          ].map(([label, body, href, Icon]) => <Link key={label as string} href={href as string} className="glass-surface group rounded-[1.05rem] p-5 transition hover:bg-[#0c1415]"><div className="flex items-start justify-between gap-4"><span className="grid size-9 place-items-center rounded-[0.75rem] bg-cyan-200/[0.055] text-cyan-100"><Icon className="size-4" aria-hidden="true" /></span><ArrowRight className="size-4 text-zinc-400 transition group-hover:translate-x-1 group-hover:text-cyan-100" aria-hidden="true" /></div><p className="mt-6 text-xs uppercase tracking-[0.14em] text-cyan-100/65">{label as string}</p><p className="mt-2 text-sm leading-6 text-zinc-300">{body as string}</p></Link>)}
-        </div>
-      </section>
+        </section>
+        <aside>
+          <h2 className="type-card-title mb-4 text-2xl">Practice</h2>
+          {tools.map(({ label, href, Icon }) => (
+            <Link key={href} href={href} className="flex items-center gap-3 border-t border-white/10 py-4 text-sm text-zinc-200 hover:text-cyan-200">
+              <Icon className="size-4 text-cyan-200" />
+              {label}
+              <ArrowRight className="ml-auto size-4" />
+            </Link>
+          ))}
+          <p className="mb-6 border-t border-white/10 pt-4 text-sm text-zinc-400">
+            6 labs · {state.artifacts.length} saved record{state.artifacts.length === 1 ? "" : "s"}
+          </p>
+          <SafeBoundary />
+        </aside>
+      </div>
     </div>
   );
 }

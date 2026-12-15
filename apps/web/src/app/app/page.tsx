@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
+  ArrowRight,
   CircleGauge,
   Radar,
   WalletCards,
@@ -16,7 +19,7 @@ import { OverviewCharts } from "@/components/overview-charts";
 
 export const dynamic = "force-dynamic";
 
-const unavailableValue = "N/A";
+const unavailableValue = "—";
 
 function percentFromBps(value?: number) {
   if (value == null) {
@@ -109,14 +112,14 @@ export default async function AppOverviewPage() {
     {
       label: "Portfolio value",
       value: portfolio?.summary.displayTotalValue ?? unavailableValue,
-      detail: portfolio ? `${portfolio.summary.holdingCount} source-backed positions` : portfolioEmpty ? "Add your first real holding" : "Finance API unavailable",
+      detail: portfolio ? `${portfolio.summary.holdingCount} holding${portfolio.summary.holdingCount === 1 ? "" : "s"}` : "No holdings yet",
       icon: WalletCards,
       tone: "cyan",
     },
     {
       label: "Concentration",
       value: topHolding ? percentFromBps(topHolding.weightBps) : unavailableValue,
-      detail: topHolding ? `${topHolding.asset.ticker} largest allocation` : portfolioEmpty ? "No portfolio data entered" : "Awaiting portfolio snapshot",
+      detail: topHolding ? `${topHolding.asset.ticker} largest allocation` : portfolioEmpty ? "No holdings yet" : "Awaiting portfolio snapshot",
       icon: CircleGauge,
       tone: portfolio && portfolio.summary.reviewFlags > 0 ? "amber" : "cyan",
     },
@@ -124,7 +127,7 @@ export default async function AppOverviewPage() {
       label: movementFocus?.source === "market" ? "Market focus" : "Watchlist focus",
       value: movementFocus?.ticker ?? unavailableValue,
       detail: movementFocus
-        ? `${formatMove(movementFocus.dailyChangeBps)} ${movementFocus.source === "market" ? "public-market move" : "watchlist move"}`
+        ? `${formatMove(movementFocus.dailyChangeBps)} ${movementFocus.source === "market" ? "market move" : "watchlist move"}`
         : watchlistEmpty ? "Awaiting public market feed" : "Awaiting market feed",
       icon: Radar,
       tone: "cyan",
@@ -135,40 +138,54 @@ export default async function AppOverviewPage() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4 py-2">
-        <div><h1 className="type-display text-3xl text-white sm:text-4xl">Overview</h1><p className="mt-3 text-sm text-zinc-400">Your holdings, allocation, and market context.</p></div>
-        <p className="text-xs text-zinc-400">{portfolio ? `${portfolio.dataFreshness.provider} · ${formatTimestamp(portfolio.dataFreshness.capturedAt)}` : marketDataAvailable ? "Portfolio service connected" : "Portfolio service unavailable"}</p>
+        <div>
+          <h1 className="type-display">Overview</h1>
+          <p className="mt-2 text-sm text-zinc-400">
+            {portfolio
+              ? `${portfolio.name} · ${portfolio.dataFreshness.provider} · ${formatTimestamp(portfolio.dataFreshness.capturedAt)} · ${portfolio.dataFreshness.freshness}`
+              : portfolioEmpty ? "Start with a holding to see how your portfolio is allocated."
+              : marketDataAvailable ? "Portfolio snapshot unavailable" : "Portfolio service unavailable"}
+          </p>
+        </div>
+        <Button asChild size="lg">
+          <Link href={portfolioEmpty ? "/app/portfolio" : "/app/goals"}>
+            {portfolioEmpty ? "Add your first holding" : "Explore a goal"} <ArrowRight />
+          </Link>
+        </Button>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-3">
-        {summaryMetrics.map(({ label, value, detail, icon: Icon, tone }) => (
-          <article key={label} className={`overview-metric glass-surface rounded-[1rem] p-5 overview-metric-${tone}`}>
-            <div className="flex items-start justify-between gap-4">
-              <p className="text-xs uppercase tracking-[0.15em] text-zinc-400">{label}</p>
-              <Icon className={`size-4 ${tone === "amber" ? "text-amber-100/80" : "text-cyan-100/80"}`} />
-            </div>
-            <p className="mt-5 min-w-0 truncate font-mono text-2xl font-light text-white">{value}</p>
-            <p className="mt-2 text-xs leading-5 text-zinc-400">{detail}</p>
-          </article>
-        ))}
-      </section>
+      {portfolio && (
+        <section aria-label="Portfolio summary" className="metric-strip grid md:grid-cols-[1.4fr_1fr_1fr]">
+          {summaryMetrics.map(({ label, value, detail, icon: Icon, tone }) => (
+            <article key={label} className="p-5 sm:p-6">
+              <h2 className="flex items-center gap-2 text-sm font-medium text-zinc-300">
+                <Icon className={`size-4 ${tone === "amber" ? "text-amber-100" : "text-cyan-200"}`} />
+                {label}
+              </h2>
+              <p className="mt-3 text-3xl font-medium tracking-tight text-white tabular-nums">{value}</p>
+              <p className="mt-2 text-sm text-zinc-400">{detail}</p>
+            </article>
+          ))}
+        </section>
+      )}
 
       <OverviewCharts
         allocation={portfolio?.allocation ?? []}
         watchlist={movementItems}
         portfolioProvider={portfolio?.dataFreshness.provider}
         portfolioCapturedAt={portfolio?.dataFreshness.capturedAt}
-        movementProvider={watchlist?.dataFreshness.provider ?? market?.meta.providerLabel}
-        movementCapturedAt={watchlist?.dataFreshness.capturedAt ?? market?.meta.capturedAt}
+        movementProvider={watchlistItems?.length ? watchlist?.dataFreshness.provider : market?.meta.providerLabel}
+        movementCapturedAt={watchlistItems?.length ? watchlist?.dataFreshness.capturedAt : market?.meta.capturedAt}
         portfolioEmpty={portfolioEmpty}
         watchlistEmpty={watchlistEmpty && marketItems.length === 0}
         movementSource={watchlistItems?.length ? "watchlist" : "market"}
       />
 
-      <section className="section-shell rounded-[1.1rem] p-5">
+      <footer>
         <p className="max-w-3xl text-xs leading-5 text-zinc-400">
-          Aperture supports market research, financial organization, and scenario planning. It does not execute trades, provide personalized investment advice, or promise outcomes.
+          For research and planning only. Aperture does not execute trades or provide personalized financial advice.
         </p>
-      </section>
+      </footer>
     </div>
   );
 }

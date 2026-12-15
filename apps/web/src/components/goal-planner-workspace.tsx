@@ -32,7 +32,7 @@ export function GoalPlannerWorkspace({ portfolio, initialError }: GoalPlannerWor
   async function calculate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!portfolio) {
-      setError("Add a real portfolio holding before creating a goal scenario.");
+      setError("Add a portfolio holding before creating a goal scenario.");
       return;
     }
     const target = Number.parseFloat(targetAmount);
@@ -76,16 +76,16 @@ export function GoalPlannerWorkspace({ portfolio, initialError }: GoalPlannerWor
       <div className="workspace-hero section-shell relative overflow-hidden rounded-[1.25rem] p-6 sm:p-8">
         <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-end">
           <div>
-            <h1 className="type-display text-3xl text-white sm:text-5xl">Goal planner</h1>
+            <h1 className="type-display text-3xl text-white sm:text-5xl">Plan</h1>
             <p className="mt-4 max-w-3xl text-sm leading-6 text-zinc-400">
-              Compare your target with your current portfolio and planned contributions. Assumes zero investment return.
+              Compare your target with your portfolio and monthly contributions. This illustration assumes a 0% return and is not financial advice.
             </p>
           </div>
-          <div className="rounded-[1rem] bg-black/20 p-5">
+          <div className="rounded-[1rem] bg-white/5 p-5">
             <p className="text-xs uppercase tracking-[0.16em] text-zinc-400">Starting portfolio value</p>
             <p className="mt-2 font-mono text-2xl text-white">{portfolio?.summary.displayTotalValue ?? "No portfolio"}</p>
             <p className="mt-2 text-xs leading-5 text-zinc-400">
-              {portfolio ? `${portfolio.dataFreshness.provider} · ${portfolio.dataFreshness.freshness}` : "Add a holding to establish a real starting balance."}
+              {portfolio ? `${portfolio.dataFreshness.provider} · ${portfolio.dataFreshness.freshness}` : "Add a holding to set your starting balance."}
             </p>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function GoalPlannerWorkspace({ portfolio, initialError }: GoalPlannerWor
           <Calculator className="size-5 text-cyan-200" />
           <h2 className="type-card-title text-xl text-white">Scenario inputs</h2>
         </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-5">
+        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-5">
           <label className="text-sm text-zinc-300">Goal name<input value={goalName} onChange={(event) => setGoalName(event.target.value)} maxLength={80} className="mt-2 h-11 w-full rounded-[0.75rem] border border-white/10 bg-zinc-950/70 px-3 text-base text-white outline-none focus:border-cyan-200/40" required /></label>
           <label className="text-sm text-zinc-300">Target amount<input type="number" min="1" step="0.01" inputMode="decimal" value={targetAmount} onChange={(event) => setTargetAmount(event.target.value)} className="mt-2 h-11 w-full rounded-[0.75rem] border border-white/10 bg-zinc-950/70 px-3 font-mono text-base text-white outline-none focus:border-cyan-200/40" required /></label>
           <label className="text-sm text-zinc-300">Horizon (years)<input type="number" min="0.1" max="50" step="0.1" inputMode="decimal" value={horizonYears} onChange={(event) => setHorizonYears(event.target.value)} className="mt-2 h-11 w-full rounded-[0.75rem] border border-white/10 bg-zinc-950/70 px-3 font-mono text-base text-white outline-none focus:border-cyan-200/40" required /></label>
@@ -108,7 +108,12 @@ export function GoalPlannerWorkspace({ portfolio, initialError }: GoalPlannerWor
             {loading ? <Loader2 className="size-4 animate-spin" /> : <Calculator className="size-4" />}
             {loading ? "Calculating" : "Calculate scenario"}
           </Button>
-          {!portfolio ? <Link href="/app/portfolio" className="text-sm text-cyan-100 hover:text-white">Add your first holding →</Link> : null}
+          {!portfolio && (
+            <>
+              <Link href="/app/portfolio" className="text-sm text-cyan-100 hover:text-white">Add your first holding</Link>
+              <Link href="/#planner" className="text-sm text-cyan-100 hover:text-white">Try an example</Link>
+            </>
+          )}
         </div>
       </form>
 

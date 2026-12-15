@@ -2,17 +2,17 @@
 
 ## Phase 8 Status
 
-The local Phase 8 brand package is complete enough for a recruiter case-study pass. It uses a production-safe vector/CSS aperture mark, dark-first interface styling, and documented media direction. The homepage uses an original AI-generated hero image; no unlicensed stock photo or video is bundled in the repo.
+The local Phase 8 brand package is complete enough for a recruiter case-study pass. It uses a production-safe vector/CSS aperture mark, dark-first interface styling, and documented media direction. The homepage and account entry screens use a map rendered locally in Canvas. The earlier study images remain available in the media archive.
 
-Live marketing media remains a follow-on task because final source selection depends on license approval. Until then, the app relies on product UI imagery, deterministic dashboard previews, and local screenshots.
+The homepage globe uses the existing `world-atlas/land-110m.json` dependency, derived from Natural Earth. The [world-atlas license](https://github.com/topojson/world-atlas/blob/master/LICENSE) is included with the package. The connecting arcs are illustrative. City clocks use the device clock and IANA time zones. They do not indicate exchange hours, market activity or transfer volumes.
 
 ## Brand System
 
 - Product name: Aperture Financial Intelligence.
 - Positioning: AI financial research and portfolio decision-support workspace.
-- Visual tone: dark metal, glass edge refraction, dense metrics, restrained green and lime state colors.
-- Typography: Outfit for interface/display text and Geist Mono for tickers, prices, quotas, and timestamps.
-- Mark: a geometric A with a precise aperture point. The app references the static SVG asset from `apps/web/src/components/brand.tsx`.
+- Visual tone: graphite surfaces, mint accents, fine rules and high-contrast tabular figures.
+- Typography: DM Sans for interface text, Instrument Serif italic for editorial emphasis and Geist Mono for tickers, prices and timestamps.
+- Mark: a geometric A with a precise aperture point. The app renders an inline variant of the static SVG in `apps/web/src/components/brand.tsx`.
 - Production-safe assets:
   - `apps/web/public/brand/aperture-mark.svg`
   - `apps/web/public/brand/aperture-social-card.svg`

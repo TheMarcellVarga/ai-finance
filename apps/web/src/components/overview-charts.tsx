@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BarChart3, Radar } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -33,7 +33,7 @@ type OverviewChartsProps = {
 
 const allocationColors = ["#a5f3fc", "#67e8f9", "#5eead4", "#fcd34d", "#94a3b8", "#c4b5fd"];
 const movementGridClassName = [
-  "grid grid-cols-[minmax(5.5rem,1fr)_minmax(5rem,1.15fr)_4.75rem]",
+  "grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_4.75rem]",
   "items-center gap-3 sm:grid-cols-[minmax(7rem,1fr)_minmax(7rem,1.35fr)_5.5rem] sm:gap-4",
 ].join(" ");
 
@@ -61,7 +61,7 @@ function formatSnapshot(value?: string) {
   }).format(new Date(value));
 }
 
-export function OverviewCharts({ allocation, watchlist, portfolioProvider = "market data provider", portfolioCapturedAt, movementProvider = "market data provider", movementCapturedAt, portfolioEmpty = false, watchlistEmpty = false, movementSource = "watchlist" }: OverviewChartsProps) {
+export function OverviewCharts({ allocation, watchlist, portfolioProvider = "Portfolio provider", portfolioCapturedAt, movementProvider = "Market provider", movementCapturedAt, portfolioEmpty = false, watchlistEmpty = false, movementSource = "watchlist" }: OverviewChartsProps) {
   const tableRef = useRef<HTMLDivElement>(null);
   const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
   const updateScrollEdges = useCallback(() => {
@@ -101,15 +101,9 @@ export function OverviewCharts({ allocation, watchlist, portfolioProvider = "mar
     <section className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
       <div className="section-shell rounded-[1.25rem] p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-sm text-white">
-              <BarChart3 className="size-4 text-cyan-200" />
-              Portfolio composition
-            </div>
-            <h2 className="type-card-title mt-3 text-2xl text-white">Where the weight sits</h2>
-          </div>
+          <h2 className="type-card-title text-2xl text-white">Allocation</h2>
           <Link className="overview-link" href="/app/portfolio">
-            Details
+            Portfolio
             <ArrowRight className="size-3.5" />
           </Link>
         </div>
@@ -170,36 +164,39 @@ export function OverviewCharts({ allocation, watchlist, portfolioProvider = "mar
             </div>
           </div>
         ) : (
-          <p className="mt-6 rounded-[1rem] bg-amber-100/[0.035] p-4 text-sm leading-6 text-amber-50/75">
-            {portfolioEmpty ? "Add your first real holding to populate portfolio value, allocation, goals, and risk. No sample positions are inserted." : "Portfolio values are hidden while the local finance API is unavailable. No estimated prices are substituted."}
-          </p>
+          <div className="my-6 max-w-md text-sm leading-6 text-zinc-300">
+            {portfolioEmpty ? (
+              <>
+                <p>Enter an asset and the number of shares you own. Once prices are available, you can review your largest positions and sector weights here.</p>
+                <Link className="overview-link mt-4" href="/app/portfolio">Create portfolio <ArrowRight size={15} /></Link>
+              </>
+            ) : (
+              <p>{portfolioCapturedAt ? "No allocation breakdown is available for this snapshot." : "Portfolio data is unavailable. Open Portfolio to refresh your holdings."}</p>
+            )}
+          </div>
         )}
 
-        <p className="mt-6 text-xs leading-5 text-zinc-400">
-          {portfolioEmpty
-            ? "Portfolio snapshot pending · add a holding to calculate owner-scoped value and allocation."
-            : `Current snapshot · ${portfolioProvider} · ${formatSnapshot(portfolioCapturedAt)}. Allocation is a research signal, not a recommendation.`}
-        </p>
+        {portfolioCapturedAt && (
+          <p className="mt-6 text-xs leading-5 text-zinc-400">
+            {portfolioProvider} · {formatSnapshot(portfolioCapturedAt)}. Allocation reflects this snapshot only.
+          </p>
+        )}
       </div>
 
       <div className="section-shell rounded-[1.25rem] p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-sm text-white">
-              <Radar className="size-4 text-amber-100" />
-              {movementSource === "market" ? "Market movement" : "Monitor movement"}
-            </div>
-            <h2 className="type-card-title mt-3 text-2xl text-white">What changed today</h2>
-          </div>
+          <h2 className="type-card-title text-2xl text-white">
+            {movementSource === "market" ? "Market moves" : "Watchlist moves"}
+          </h2>
           <Link className="overview-link" href="/app/monitors">
-            Details
+            Markets
             <ArrowRight className="size-3.5" />
           </Link>
         </div>
 
         {movementItems.length ? (
           <div className="relative mt-7">
-          <div ref={tableRef} onScroll={updateScrollEdges} className="market-table-scroll xl:max-h-[max(10rem,calc(100dvh-37rem))] xl:overflow-y-scroll" tabIndex={0} role="region" aria-label="Market movement table">
+          <div ref={tableRef} onScroll={updateScrollEdges} className="market-table-scroll xl:max-h-[24rem] xl:overflow-y-auto" tabIndex={0} role="region" aria-label="Market movement table">
             <div className={`${movementGridClassName} border-b border-white/10 pb-3 text-[0.62rem] uppercase tracking-[0.14em] text-zinc-400`}>
               <span>Symbol</span>
               <span className="text-center">Relative move <span className="sr-only">from zero</span></span>
@@ -245,9 +242,11 @@ export function OverviewCharts({ allocation, watchlist, portfolioProvider = "mar
           </p>
         )}
 
-        <p className="mt-6 text-xs leading-5 text-zinc-400">
-          {movementProvider} · {formatSnapshot(movementCapturedAt)}. Bars are scaled to the largest absolute move in this {movementSource === "market" ? "public market" : "watchlist"} snapshot. They show market context, not a trade signal.
-        </p>
+        {movementItems.length > 0 && (
+          <p className="mt-6 text-xs leading-5 text-zinc-400">
+            {movementProvider} · {formatSnapshot(movementCapturedAt)}. Bars show each move relative to the largest absolute move in this snapshot.
+          </p>
+        )}
       </div>
     </section>
   );

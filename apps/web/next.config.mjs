@@ -1,5 +1,7 @@
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  // Keep the mobile Overview tab reachable during local walkthroughs.
+  devIndicators: false,
   images: {
     remotePatterns: [
       {

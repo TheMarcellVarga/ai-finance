@@ -497,6 +497,7 @@ export function UniversalMarketMonitor({ initialAssetClass = "all" }: { initialA
   const metrics = useMemo(() => {
     const signaled = rows.filter((row) => row.trend);
     return {
+      classCount: new Set(rows.map(row => row.assetClass)).size,
       bullish: signaled.filter((row) => row.trend === "bullish").length,
       bearish: signaled.filter((row) => row.trend === "bearish").length,
       nearest: [...signaled].filter((row) => row.distanceToFlipPercent != null).sort((left, right) => left.distanceToFlipPercent! - right.distanceToFlipPercent!)[0],
@@ -591,20 +592,59 @@ export function UniversalMarketMonitor({ initialAssetClass = "all" }: { initialA
 
   return <div className="space-y-5">
     {columnsPopover}
-    <section className="workspace-hero section-shell relative overflow-hidden rounded-[1.25rem] p-4 sm:p-6 md:p-7 lg:p-8"><div className="flex flex-col gap-4 md:gap-5 lg:flex-row lg:items-end lg:justify-between"><div className="max-w-3xl"><h1 className="type-display text-3xl text-white sm:text-4xl md:text-5xl">{title}</h1><p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400 sm:mt-4">Closed-candle trend states and flip levels across the configured market universe.</p></div><div className="flex max-w-xl flex-wrap items-center gap-x-3 gap-y-1 text-[0.68rem] text-zinc-400 lg:justify-end lg:text-right"><p className="inline-flex items-center gap-2"><Database className="size-3.5 text-cyan-200/70" />Provider-backed public data</p><span className="text-zinc-700" aria-hidden="true">·</span><p>Refresh: {formatCapturedAt(metrics.latest)}</p><p className="hidden w-full md:block">ATR 10-20 x 3 · confirmed candles · OHLC where available; FX bands close-derived.</p></div></div></section>
+    <header className="workspace-hero section-shell flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <h1 className="type-display">{title}</h1>
+        <p className="mt-3 text-sm leading-6 text-zinc-400">Compare trends and flip levels from completed candles.</p>
+      </div>
+      <div className="flex max-w-xl flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400 lg:justify-end lg:text-right">
+        <p className="inline-flex items-center gap-2"><Database className="size-3.5 text-cyan-200/70" />Public market data</p>
+        <span className="text-zinc-500" aria-hidden="true">·</span>
+        <p>{metrics.latest ? "Updated " : ""}{formatCapturedAt(metrics.latest)}</p>
+        <p className="hidden w-full md:block">ATR 10–20 × 3 · Confirmed candles · FX bands use closing prices. Other markets use OHLC where available.</p>
+      </div>
+    </header>
 
-    <section className="grid grid-cols-2 overflow-hidden border-y border-white/[0.06] bg-black/10 lg:grid-cols-4"><div className="p-4 sm:p-5"><p className="text-xs text-zinc-400">Markets monitored</p><p className="mt-2 font-mono text-2xl text-white">{rows.length || "—"}</p><p className="mt-1 text-xs text-zinc-400">{new Set(rows.map((row) => row.assetClass)).size || "—"} classes loaded</p></div><div className="border-l border-white/[0.06] p-4 sm:p-5"><p className="text-xs text-zinc-400">Bullish</p><p className="mt-2 font-mono text-2xl text-emerald-100">{rows.length ? metrics.bullish : "—"}</p><p className="mt-1 text-xs text-zinc-400">Confirmed candle</p></div><div className="border-t border-white/[0.06] p-4 sm:p-5 lg:border-l lg:border-t-0"><p className="text-xs text-zinc-400">Bearish</p><p className="mt-2 font-mono text-2xl text-rose-100">{rows.length ? metrics.bearish : "—"}</p><p className="mt-1 text-xs text-zinc-400">Confirmed candle</p></div><button type="button" onClick={jumpToNearest} disabled={!metrics.nearest} className="border-l border-t border-white/[0.06] p-4 text-left hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-200/35 disabled:cursor-default sm:p-5 lg:border-t-0"><p className="text-xs text-zinc-400">Nearest flip</p><p className="mt-2 truncate text-xl text-cyan-100">{metrics.nearest?.symbol ?? "—"}</p><p className="mt-1 text-xs text-zinc-400">{metrics.nearest ? `${metrics.nearest.distanceToFlipPercent!.toFixed(2)}% away` : "Waiting for signals"}</p></button></section>
-
-    <div><button type="button" aria-expanded={showGeography} aria-controls="market-geography" onClick={() => setShowGeography((value) => !value)} className="min-h-11 text-sm text-cyan-100 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200">{showGeography ? "Hide market geography" : "Show market geography"}</button></div>
-    {showGeography ? <div id="market-geography" ref={geographyPanelRef} tabIndex={-1} role="group" aria-label="Market geography" className="scroll-mt-24 rounded-2xl focus-visible:outline-2 focus-visible:outline-ring"><InvestmentGlobe items={globeItems} title="Where these markets are based" description="Select a market to inspect its reported issuer or operating location. The view follows your current asset class and table filters." selectedId={selectedGeoId} focusToken={geographyFocusToken} onSelect={(id) => void selectGeography(id)} /></div> : null}
+    {rows.length > 0 && (
+      <>
+        <section aria-label="Market summary" className="market-metrics grid grid-cols-2 overflow-hidden border-y border-white/10 lg:grid-cols-4">
+          <div className="p-4 sm:p-5">
+            <p className="text-xs text-zinc-400">Markets monitored</p>
+            <p className="mt-2 font-mono text-2xl text-white">{rows.length}</p>
+            <p className="mt-1 text-xs text-zinc-400">{metrics.classCount} {metrics.classCount === 1 ? "class" : "classes"} loaded</p>
+          </div>
+          <div className="border-l border-white/[0.06] p-4 sm:p-5">
+            <p className="text-xs text-zinc-400">Bullish</p>
+            <p className="mt-2 font-mono text-2xl text-emerald-100">{metrics.bullish}</p>
+            <p className="mt-1 text-xs text-zinc-400">Confirmed candle</p>
+          </div>
+          <div className="border-t border-white/[0.06] p-4 sm:p-5 lg:border-l lg:border-t-0">
+            <p className="text-xs text-zinc-400">Bearish</p>
+            <p className="mt-2 font-mono text-2xl text-rose-100">{metrics.bearish}</p>
+            <p className="mt-1 text-xs text-zinc-400">Confirmed candle</p>
+          </div>
+          <button type="button" onClick={jumpToNearest} disabled={!metrics.nearest}
+            className="border-l border-t border-white/[0.06] p-4 text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan-200/35 disabled:cursor-default sm:p-5 lg:border-t-0">
+            <span className="block text-xs text-zinc-400">Nearest flip</span>
+            <span className="mt-2 block truncate text-xl text-cyan-100">{metrics.nearest?.symbol ?? "—"}</span>
+            <span className="mt-1 block text-xs text-zinc-400">{metrics.nearest ? `${metrics.nearest.distanceToFlipPercent!.toFixed(2)}% away` : "Waiting for signals"}</span>
+          </button>
+        </section>
+        <button type="button" aria-expanded={showGeography} aria-controls="market-geography" onClick={() => setShowGeography(value => !value)}
+          className="block min-h-11 text-sm text-cyan-100 hover:text-white">
+          {showGeography ? "Hide market geography" : "Explore market geography"}
+        </button>
+      </>
+    )}
+    {showGeography && rows.length > 0 ? <div id="market-geography" ref={geographyPanelRef} tabIndex={-1} role="group" aria-label="Market geography" className="scroll-mt-24 rounded-2xl focus-visible:outline-2 focus-visible:outline-ring"><InvestmentGlobe items={globeItems} title="Where these markets are based" description="Select a market to inspect its reported issuer or operating location. The view follows your current asset class and table filters." selectedId={selectedGeoId} focusToken={geographyFocusToken} onSelect={(id) => void selectGeography(id)} /></div> : null}
 
     <section className="relative overflow-hidden rounded-[1rem] border border-white/[0.06] bg-[#080d0e]/96">
       <div className="relative border-b border-white/[0.06]">
-        <div className="flex items-center gap-2 overflow-x-auto p-3">
+        <div className="market-controls flex items-center gap-2 p-3">
           <label className="relative w-56 shrink-0 xl:min-w-56 xl:flex-1"><span className="sr-only">Search markets</span><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search symbol, name, or class" className="h-10 w-full rounded-[0.7rem] border border-white/10 bg-white/[0.025] pl-9 pr-3 text-sm text-white outline-none placeholder:text-zinc-400 focus:border-cyan-200/30 focus:ring-2 focus:ring-cyan-200/10" /></label>
           <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-white/10" /><label className="flex w-36 shrink-0 items-center"><span className="relative block min-w-0 flex-1"><span className="sr-only">Filter by market state</span><select value={trendFilter} onChange={(event) => setTrendFilter(event.target.value as TrendFilter)} className="h-10 w-full appearance-none rounded-[0.7rem] border border-white/10 bg-[#0c1213] px-3 pr-9 text-sm text-zinc-200 outline-none focus:border-cyan-200/40"><option value="all">All states</option><option value="bullish">Bullish</option><option value="bearish">Bearish</option><option value="recent">Recently flipped</option><option value="near">Within 1.5% of flip</option><option value="unavailable">Signal unavailable</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /></span></label>
-          <label className="relative w-44 shrink-0"><span className="sr-only">Sort markets</span><select value={`${sortKey}:${sortDirection}`} onChange={(event) => applySortPreset(event.target.value)} className="h-10 w-full appearance-none rounded-[0.7rem] border border-cyan-200/20 bg-[#0c1213] px-3 pr-9 text-sm text-zinc-200 outline-none focus:border-cyan-200/40"><option value={`${sortKey}:${sortDirection}`}>Sort: {sortLabels[sortKey]} {sortDirection}</option><option value="volume:desc">Volume descending</option><option value="lastFlipAt:desc">Latest flip</option><option value="distanceToFlipPercent:asc">Nearest flip</option><option value="symbol:asc">Symbol ascending</option><option value="price:asc">Price ascending</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /></label>
-          <label className="relative w-44 shrink-0"><span className="sr-only">Asset class</span><select value={assetClass} onChange={(event) => { const next = event.target.value; setAssetClass(next); void loadMarkets(next, interval); }} className="h-10 w-full appearance-none rounded-[0.7rem] border border-white/10 bg-[#0c1213] px-3 pr-9 text-sm text-zinc-200 outline-none focus:border-cyan-200/40"><option value="all">All asset classes</option>{assetMonitorFilterDefinitions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /></label>
+          <label className="relative w-44 shrink-0"><span className="sr-only">Sort markets</span><select value={`${sortKey}:${sortDirection}`} onChange={(event) => applySortPreset(event.target.value)} className="h-10 w-full appearance-none rounded-[0.7rem] border border-cyan-200/20 bg-[#0c1213] px-3 pr-9 text-sm text-zinc-200 outline-none focus:border-cyan-200/40"><option value={`${sortKey}:${sortDirection}`}>{sortLabels[sortKey]} {sortDirection}</option><option value="volume:desc">Volume descending</option><option value="lastFlipAt:desc">Latest flip</option><option value="distanceToFlipPercent:asc">Nearest flip</option><option value="symbol:asc">Symbol ascending</option><option value="price:asc">Price ascending</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /></label>
+          <label className="relative w-44 shrink-0"><span className="sr-only">Asset class</span><select value={assetClass} onChange={(event) => { const next = event.target.value; setAssetClass(next); void loadMarkets(next, interval); }} className="h-10 w-full appearance-none rounded-[0.7rem] border border-white/10 bg-[#0c1213] px-3 pr-9 text-sm text-zinc-200 outline-none focus:border-cyan-200/40"><option value="all">All classes</option>{assetMonitorFilterDefinitions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /></label>
           <label className="relative w-28 shrink-0"><span className="sr-only">Timeframe</span><select value={interval} onChange={(event) => { const next = event.target.value as CryptoMonitorInterval; setInterval(next); void loadMarkets(assetClass, next); }} className="h-10 w-full appearance-none rounded-[0.7rem] border border-white/10 bg-[#0c1213] px-3 pr-9 text-sm text-zinc-200 outline-none focus:border-cyan-200/40">{cryptoMonitorIntervals.map((value) => <option key={value} value={value}>{intervalLabels[value]}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /></label>
           <div className="flex shrink-0 items-center gap-2">
             <button ref={columnsButtonRef} type="button" aria-haspopup="dialog" aria-expanded={columnsMenuOpen} aria-controls="market-column-visibility" onClick={() => setColumnsMenuOpen((current) => !current)} className="inline-flex h-10 items-center gap-2 rounded-[0.7rem] border border-white/10 bg-white/[0.025] px-3 text-xs text-zinc-300 transition-colors hover:border-cyan-200/25 hover:bg-cyan-200/[0.05] hover:text-cyan-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200/30"><SlidersHorizontal aria-hidden="true" className="size-3.5 text-cyan-100/80" /><span>Columns</span><span className="font-mono text-xs text-cyan-100/70">{visibleColumnCount}/{columnOptions.length}</span></button>
@@ -614,9 +654,9 @@ export function UniversalMarketMonitor({ initialAssetClass = "all" }: { initialA
       </div>
 
       {status ? <p aria-live="polite" className="border-b border-white/[0.06] px-4 py-3 text-xs text-zinc-400">{status}</p> : null}
-      {failures.length ? <p className="border-b border-amber-200/10 bg-amber-200/[0.025] px-4 py-3 text-xs text-amber-100/75">Unavailable now: {failures.join(", ")}. Successful classes remain visible.</p> : null}
+      {failures.length ? <p className="border-b border-amber-200/10 bg-amber-200/[0.025] px-4 py-3 text-xs text-amber-100/75">Unavailable now: {failures.join(", ")}. {rows.length > 0 ? "Other classes remain visible." : "Try refreshing or choose a different class."}</p> : null}
       {loading && rows.length === 0 ? <div className="p-10 text-center"><RefreshCw className="mx-auto size-5 animate-spin text-cyan-200" /><p className="mt-4 text-sm text-zinc-400">Loading Adaptive Supertrend market states...</p></div> : null}
-      {!loading && visibleRows.length === 0 ? <div className="p-10 text-center"><Search className="mx-auto size-5 text-cyan-200" /><p className="mt-4 text-sm text-zinc-400">No markets match this view.</p></div> : null}
+      {!loading && visibleRows.length === 0 ? <div className="p-10 text-center"><Search className="mx-auto size-5 text-cyan-200" /><p className="mt-4 text-sm text-zinc-400">{failures.length && !rows.length ? "Market data is unavailable" : "No markets match this view."}</p></div> : null}
 
       {visibleRows.length > 0 ? <><div className="hidden overflow-x-auto lg:block"><table className="w-full table-fixed border-collapse text-left" style={{ minWidth: `${Math.max(640, visibleColumnCount * 112)}px` }}><colgroup>{visibleColumnKeys.map((column) => <col key={column.key} style={{ width: `${(columnWeights[column.key] / visibleColumnWeight) * 100}%` }} />)}</colgroup><thead className="bg-white/[0.018] text-zinc-400"><tr>
         {visibleColumns.market ? <SortHeader column="symbol" label="Market" active={sortKey === "symbol"} direction={sortDirection} onSort={handleSort} align="left" compactStart /> : null}

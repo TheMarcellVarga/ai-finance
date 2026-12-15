@@ -17,13 +17,13 @@ Aperture Financial Intelligence should feel like a premium AI finance terminal: 
 
 ## Palette Direction
 
-Draft tokens:
-- Background: near-black graphite
+Core tokens in `apps/web/src/app/globals.css`
+- Background uses graphite `#070e0f`
 - Surface: charcoal, slate-black, smoked glass
 - Border: cool gray with low opacity
 - Text primary: near-white
 - Text secondary: zinc/stone gray
-- Accent: cyan or teal for intelligence and focus
+- Mint `#8cf5cd` identifies primary actions, focus and selections
 - Positive: green used sparingly
 - Warning: amber used sparingly
 - Risk: red used sparingly and paired with text labels
@@ -32,8 +32,8 @@ Avoid a one-note purple/blue gradient SaaS palette.
 
 ## Typography
 
-- Use a clean sans family for UI.
-- Use monospace selectively for tickers, numeric values, timestamps, and request IDs.
+- Set UI labels and headings in DM Sans. Reserve Instrument Serif italic for emphasis on public pages.
+- Use Geist Mono selectively for tickers, numeric values, timestamps and request IDs.
 - Keep dashboard headings compact.
 - Reserve large display type for marketing hero sections only.
 
@@ -56,7 +56,8 @@ Avoid nested cards and decorative card-heavy layouts.
 
 ## Dashboard Layout Rules
 
-- Stable chart dimensions with responsive constraints.
+- Overview, Markets, Portfolio, Plan and Learn share a top navigation bar. At 900 CSS pixels and below they move to the bottom, above the safe area.
+- Keep chart dimensions stable as their containers resize.
 - Dense but calm metric hierarchy.
 - Mobile gets stacked or tabbed workflows, not squeezed desktop grids.
 - Risk labels cannot rely on color alone.
@@ -79,7 +80,8 @@ Avoid nested cards and decorative card-heavy layouts.
 
 ## Marketing Rules
 
-- Build the actual product signal into the first viewport.
+- The public globe starts at Singapore. Selecting another city changes the view. With reduced motion, the globe jumps directly to that city.
+- The public planner illustrates a fixed USD 100,000 target with editable starting balance, monthly deposits and horizon. Inputs stay in component state. Keep the zero return, fee and inflation assumptions visible with the results.
 - Use licensed stock images/videos only when they reinforce finance research, analyst workflow, market infrastructure, or product context.
 - Avoid generic office stock photography.
 - Respect reduced-motion preferences.

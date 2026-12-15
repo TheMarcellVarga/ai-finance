@@ -92,6 +92,15 @@ function percentFromBps(value: number) {
   return `${(value / 100).toFixed(1)}%`;
 }
 
+function DailyChange({ value }: { value?: number }) {
+  if (value == null) return <span className="text-zinc-400">N/A</span>;
+  return (
+    <span className={value >= 0 ? "text-emerald-200" : "text-amber-200"}>
+      {value > 0 ? "+" : ""}{percentFromBps(value)}
+    </span>
+  );
+}
+
 function assetClassLabel(asset: Asset) {
   return (asset.assetClass ?? asset.type).replaceAll("_", " ");
 }
@@ -194,6 +203,7 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
   const [chartMode, setChartMode] = useState<"price" | "volume">("price");
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [liveRefresh, setLiveRefresh] = useState(false);
+  const [showForm, setShowForm] = useState(false);
   const [showGeography, setShowGeography] = useState(false);
   const [geographyFocusToken, setGeographyFocusToken] = useState(0);
   const [monthlyContribution, setMonthlyContribution] = useState(1500);
@@ -290,12 +300,13 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
       const payload = (await response.json()) as PortfolioResponse | { error?: { message?: string } };
       if (response.status === 404 && "error" in payload && payload.error && "code" in payload.error && payload.error.code === "finance_workspace_empty") {
         setPortfolio(null);
+        setLiveRefresh(false);
         setServiceAvailable(true);
         return;
       }
       if (!response.ok || !("data" in payload)) {
         const errorPayload = payload as { error?: { message?: string } };
-        throw new Error(errorPayload.error?.message ?? "The real finance API request failed.");
+        throw new Error(errorPayload.error?.message ?? "The portfolio could not be refreshed.");
       }
       setServiceAvailable(true);
       setPortfolio(payload.data);
@@ -352,6 +363,7 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
       setHoldingQuantity("");
       setHoldingAverageCost("");
       setHoldingNotes("");
+      setShowForm(false);
       await loadChart(ticker, interval);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "The holding could not be added.");
@@ -382,45 +394,50 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
   return (
     <div className="space-y-5">
       <section className="workspace-hero section-shell relative overflow-hidden rounded-[1.25rem] p-4 sm:p-6 md:p-7 lg:p-8">
-        <div className="flex flex-col gap-4 md:gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-3xl">
-            <h1 className="type-display text-3xl text-white sm:text-4xl md:text-5xl">Portfolio</h1>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400 sm:mt-4">
-              Review your holdings, allocation, and latest available prices.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="type-display">Portfolio</h1>
+            {portfolio && <p className="mt-2 text-sm text-zinc-400">{portfolio.name} · {providerLabel} · {freshnessLabel}</p>}
           </div>
-          <Button onClick={loadRealPortfolio} disabled={loading || mutating} size="lg" className="w-full sm:w-fit">
-            <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
-            {loading ? "Refreshing" : "Refresh"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={loadRealPortfolio} disabled={loading || mutating} size="lg">
+              <RefreshCw className={loading ? "size-4 animate-spin" : "size-4"} />
+              {loading ? "Refreshing" : "Refresh"}
+            </Button>
+            {portfolio && (
+              <Button size="lg" aria-controls="holding-form" aria-expanded={showForm} onClick={() => setShowForm(!showForm)}>
+                {!showForm && <Plus />} {showForm ? "Close form" : "Add holding"}
+              </Button>
+            )}
+          </div>
         </div>
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          {["Portfolio view", "Risk lens", "Income lens"].map((label) => (
+        {portfolio && (
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label="Portfolio view" className="inline-flex rounded-xl bg-white/5 p-1">
+              {([["concentration", "Allocation"], ["review", "Risk"], ["income", "Income"]] as const).map(([value, label]) => (
                 <button
-                  key={label}
+                  key={value}
                   type="button"
-                  onClick={() => setRiskLens(label === "Income lens" ? "income" : label === "Risk lens" ? "review" : "concentration")}
-                  className={`rounded-full border px-3 py-1.5 text-xs transition ${
-                    (label === "Portfolio view" && riskLens === "concentration") ||
-                    (label === "Risk lens" && riskLens === "review") ||
-                    (label === "Income lens" && riskLens === "income")
-                      ? "border-cyan-200/50 bg-cyan-200/12 text-cyan-50"
-                  : "border-white/10 bg-white/[0.03] text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
-                  }`}
+                  aria-pressed={riskLens === value}
+                  onClick={() => setRiskLens(value)}
+                  className="rounded-lg px-4 py-2 text-sm text-zinc-400 hover:text-white aria-pressed:bg-cyan-200/10 aria-pressed:text-cyan-100"
                 >
                   {label}
                 </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setLiveRefresh((value) => !value)}
-            className={`ml-0 rounded-full border px-3 py-1.5 text-xs transition sm:ml-2 ${
-              liveRefresh ? "border-emerald-200/50 bg-emerald-200/10 text-emerald-100" : "border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.06]"
-            }`}
-          >
-            {liveRefresh ? "Live refresh on" : "Live refresh off"}
-          </button>
-        </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-pressed={liveRefresh}
+              onClick={() => setLiveRefresh((value) => !value)}
+              className={`rounded-lg border px-3 py-2 text-sm transition ${
+                liveRefresh ? "border-emerald-200/50 bg-emerald-200/10 text-emerald-100" : "border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.06]"
+              }`}
+            >
+              {liveRefresh ? "Auto-refresh every 90s" : "Auto-refresh off"}
+            </button>
+          </div>
+        )}
       </section>
 
       {error ? (
@@ -436,7 +453,7 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
         </section>
       ) : null}
 
-      <form onSubmit={submitHolding} className="section-shell rounded-[1.25rem] p-5 sm:p-6">
+      <form id="holding-form" hidden={Boolean(portfolio) && !showForm} onSubmit={submitHolding} className="section-shell rounded-[1.25rem] p-5 sm:p-6">
         <fieldset disabled={!serviceAvailable || mutating || loading} className="min-w-0 disabled:opacity-60">
         <div className="flex items-center gap-3">
           <Plus className="size-5 text-cyan-200" />
@@ -445,20 +462,22 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
             <p className="mt-1 text-sm text-zinc-400">Enter a position to track its value and allocation.</p>
           </div>
         </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-5">
+        <div className="mt-5 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
           {!portfolio ? (
             <label className="text-sm text-zinc-300">
               Portfolio name
               <input value={portfolioName} onChange={(event) => setPortfolioName(event.target.value)} maxLength={80} className="mt-2 h-11 w-full rounded-[0.75rem] border border-white/10 bg-zinc-950/70 px-3 text-base text-white outline-none focus:border-cyan-200/40" required />
             </label>
           ) : null}
-          <AssetPicker
-            value={holdingTicker}
-            onChange={setHoldingTicker}
-            inputId="portfolio-asset"
-            label="Asset"
-            description="Search a symbol or company name."
-          />
+          <div className="md:col-span-2">
+            <AssetPicker
+              value={holdingTicker}
+              onChange={setHoldingTicker}
+              inputId="portfolio-asset"
+              label="Asset"
+              description="Search a symbol or company name."
+            />
+          </div>
           <label className="text-sm text-zinc-300">
             Whole shares
             <input type="number" inputMode="numeric" min="1" max="1000000" step="1" value={holdingQuantity} onChange={(event) => setHoldingQuantity(event.target.value)} className="mt-2 h-11 w-full rounded-[0.75rem] border border-white/10 bg-zinc-950/70 px-3 font-mono text-base text-white outline-none focus:border-cyan-200/40" required />
@@ -480,23 +499,18 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
         {!serviceAvailable ? <p className="mt-3 text-sm text-amber-100" role="status">Adding holdings is disabled while the portfolio service is unavailable. Use Refresh to retry.</p> : null}
       </form>
 
-      {!portfolio && serviceAvailable ? (
-        <section className="glass-surface rounded-[1.25rem] p-6">
-          <h2 className="type-card-title text-xl text-white">No holdings yet</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Add a holding above to see its value and allocation.</p>
-        </section>
-      ) : portfolio ? (
+      {portfolio ? (
         <>
-          <section className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
+          <section className="metric-strip holding-metrics grid sm:grid-cols-2 xl:grid-cols-4">
             {[
               ["Total value", portfolio.summary.displayTotalValue, `Market data: ${providerLabel}`],
               ["Selected", selectedHolding ? `${selectedHolding.asset.ticker} ${selectedHolding.asset.displayPrice ?? ""}` : "None", selectedHolding ? `${percentFromBps(selectedHolding.weightBps)} portfolio weight` : "Choose a holding"],
               ["Positions", String(portfolio.summary.holdingCount), portfolio.baseCurrency],
               ["As of", formatTimestamp(portfolio.dataFreshness.capturedAt), liveRefresh ? "Auto refresh every 90s" : freshnessLabel],
             ].map(([label, value, detail]) => (
-              <div key={label} className="glass-surface rounded-[1rem] p-5">
+              <div key={label} className="p-5">
                 <p className="text-xs uppercase tracking-[0.14em] text-zinc-400">{label}</p>
-                <p className="mt-3 font-mono text-2xl font-light text-white">{value}</p>
+                <p className="mt-3 text-xl font-medium text-white">{value}</p>
                 <p className="mt-2 text-xs text-cyan-100/70">{detail}</p>
               </div>
             ))}
@@ -505,7 +519,7 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
           <div><Button variant="ghost" size="lg" type="button" aria-expanded={showGeography} aria-controls="portfolio-geography" onClick={() => setShowGeography((value) => !value)} className="px-0 text-cyan-100 hover:text-white">{showGeography ? "Hide holding geography" : "Explore holding geography"}</Button></div>
           {showGeography ? <div id="portfolio-geography"><InvestmentGlobe items={globeItems} title="Where your holdings are based" description="Inspect the reported country behind each holding and see how much portfolio value can be mapped. Use this as a starting point for a diversification review." selectedId={selectedHolding?.id} focusToken={geographyFocusToken} onSelect={(id) => { const holding = holdings.find((entry) => entry.id === id); if (holding) void loadChart(holding.asset.ticker, interval); }} valueLabel="portfolio value" /></div> : null}
 
-          <section className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+          <section className="grid gap-6 xl:grid-cols-[1.28fr_0.85fr]">
             <div className="section-shell rounded-[1.25rem] p-5 sm:p-6">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -538,9 +552,8 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
                         <span className="mt-1 block truncate text-xs text-zinc-400">{holding.asset.name}</span>
                         <span className="mt-1 block text-[0.65rem] uppercase tracking-[0.12em] text-cyan-100/60">{assetClassLabel(holding.asset)} · {holdingLocationLabel(holding)}</span>
                       </span>
-                      <span className={(holding.asset.dailyChangeBps ?? 0) >= 0 ? "font-mono text-sm text-emerald-200" : "font-mono text-sm text-amber-200"}>
-                        {(holding.asset.dailyChangeBps ?? 0) >= 0 ? "+" : ""}
-                        {percentFromBps(holding.asset.dailyChangeBps ?? 0)}
+                      <span className="font-mono text-sm">
+                        <DailyChange value={holding.asset.dailyChangeBps} />
                       </span>
                     </span>
                     <span className="mt-4 grid grid-cols-3 gap-3">
@@ -561,7 +574,7 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
                 ))}
               </div>
               <div className="mt-5 hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[42rem] text-left text-sm">
+                <table className="w-full text-left text-sm [&_td]:pr-3 [&_th]:pr-3 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
                   <caption className="sr-only">
                     Current portfolio holdings. Select an asset name to load its price history.
                   </caption>
@@ -596,19 +609,18 @@ export function PortfolioWorkspace({ initialPortfolio, initialMeta, initialChart
                           </button>
                         </td>
                         <td className="py-4 font-mono">{holding.displayQuantity}</td>
-                        <td className="py-4 font-mono">{holding.asset.displayPrice ?? "Provider pending"}</td>
+                        <td className="py-4 font-mono">{holding.asset.displayPrice ?? "N/A"}</td>
                         <td className="py-4 font-mono text-white">{holding.displayValue}</td>
                         <td className="py-4">
                           <div className="flex items-center gap-3">
-                            <span className="h-2 w-24 overflow-hidden rounded-full bg-white/10">
+                            <span className="h-2 w-14 overflow-hidden rounded-full bg-white/10">
                               <span className="block h-full rounded-full bg-cyan-200/80" style={{ width: `${Math.min(holding.weightBps / 100, 100)}%` }} />
                             </span>
                             <span className="font-mono text-xs">{percentFromBps(holding.weightBps)}</span>
                           </div>
                         </td>
-                        <td className={(holding.asset.dailyChangeBps ?? 0) >= 0 ? "py-4 font-mono text-emerald-200" : "py-4 font-mono text-amber-200"}>
-                          {(holding.asset.dailyChangeBps ?? 0) >= 0 ? "+" : ""}
-                          {percentFromBps(holding.asset.dailyChangeBps ?? 0)}
+                        <td className="py-4 font-mono">
+                          <DailyChange value={holding.asset.dailyChangeBps} />
                         </td>
                       </tr>
                     ))}

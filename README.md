@@ -4,7 +4,7 @@ Recruiter-grade fintech/wealthtech product build for an AI financial research an
 
 This project is not a trading bot, brokerage product, robo-advisor, return-prediction engine, or personalized investment advice system. The product helps users research assets, understand portfolio risk, compare scenarios, review goals, and save cited AI-assisted briefs.
 
-[Open the public guided demo](https://ai-finance-two-bice.vercel.app/demo) · The demo is read-only and uses fictional sample data; the owner-scoped workspace remains sign-in protected.
+[Explore Aperture](https://ai-finance-two-bice.vercel.app/) or [try the savings planner](https://ai-finance-two-bice.vercel.app/demo). The calculator uses editable examples in your browser. Personal holdings require sign-in.
 
 ## Current Status
 

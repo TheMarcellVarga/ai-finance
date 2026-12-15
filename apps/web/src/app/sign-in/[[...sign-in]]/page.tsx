@@ -1,5 +1,6 @@
 import { SignIn } from "@clerk/nextjs";
 
+import { AccountEntry } from "@/components/account-entry";
 import { clerkUnavailableMessage, hasClerkPublishableKey } from "@/lib/clerk-config";
 
 export default function SignInPage() {
@@ -16,8 +17,8 @@ export default function SignInPage() {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="page-stage grid min-h-dvh place-items-center px-4 py-12">
+    <AccountEntry>
       <SignIn path="/sign-in" routing="path" signUpUrl="/sign-up" />
-    </main>
+    </AccountEntry>
   );
 }

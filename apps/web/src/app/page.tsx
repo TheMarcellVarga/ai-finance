@@ -1,71 +1,60 @@
-import Image from "next/image";
+import { ArrowRight, ArrowUpRight, ChartNoAxesCombined, SlidersHorizontal, Wallet, BookOpen, ScanLine } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
 
 import { MarketingPage } from "@/components/marketing-page";
-import { HomeHeroImage } from "@/components/home-hero-image";
-import { Button } from "@/components/ui/button";
-import { WorkspaceParticleBloom } from "@/components/workspace-particle-bloom";
+import { WorldClock } from "@/components/world-clock";
+import { PlannerPreview } from "@/components/planner-preview";
+import "./home.css";
 
-const capabilities = [
-  { title: "Markets", description: "Explore supported asset classes, monitor changes, and keep market context in view." },
-  { title: "Portfolio", description: "Bring your holdings and allocation together, with data freshness close at hand." },
-  { title: "Plan", description: "Compare possible paths with contributions and assumptions you control." },
-  { title: "Learn", description: "Build your understanding with lessons connected to the questions you are asking." },
+const tools = [
+  { name: "Markets", href: "/app/monitors", icon: ChartNoAxesCombined, detail: "Compare price moves and confirmed trends across asset classes. Check when each source last updated." },
+  { name: "Portfolio", href: "/app/portfolio", icon: Wallet, detail: "See how much of your portfolio sits in one holding, sector or country." },
+  { name: "Plan", href: "#planner", icon: SlidersHorizontal, detail: "Change your monthly contribution or timeline and see what it means for your goal." },
+  { name: "Learn", href: "/app/learn", icon: BookOpen, detail: "Work through short lessons and interactive labs on risk, drawdowns and market signals." },
 ];
 
 export default function Home() {
   return (
     <MarketingPage>
-      <div className="home-index product-home">
-        <section className="home-hero relative isolate overflow-hidden px-4 sm:px-6 lg:px-8">
-          <HomeHeroImage />
-          <noscript><style>{".home-hero-art { opacity: 1 !important; }"}</style></noscript>
-          <div className="home-hero-glow" aria-hidden="true" />
-          <div className="home-hero-scrim" aria-hidden="true" />
-          <div className="product-hero-inner relative z-10 mx-auto flex w-full max-w-7xl items-center">
-            <div className="max-w-3xl">
-              <h1>A clearer view of your finances.</h1>
-              <p>Explore markets, review your holdings, and compare goal scenarios in one workspace.</p>
-              <div className="product-hero-actions">
-                <Button asChild size="lg" className="rounded-[0.95rem] px-5"><Link href="/app" prefetch={false}>Open workspace <ArrowRight data-icon="inline-end" /></Link></Button>
-                <a href="#product" className="product-text-link">Explore Aperture <span aria-hidden="true">↓</span></a>
-              </div>
-              <p className="product-hero-note">Research and planning support. Not financial advice.</p>
+      <div className="home">
+        <WorldClock>
+          <div className="intro">
+            <h1>Your finances,<br /><em>in focus.</em></h1>
+            <p>Explore global markets, track your portfolio and see how your plans add up in one workspace.</p>
+            <div className="intro-links">
+              <Link className="action" href="/app" prefetch={false}>Open workspace <ArrowRight size={18} /></Link>
+              <a className="try-link" href="#planner"><SlidersHorizontal size={17} /> Try the planner</a>
             </div>
           </div>
-        </section>
+        </WorldClock>
 
-        <section id="product" className="product-section product-overview relative isolate overflow-hidden scroll-mt-24 px-4 sm:px-6 lg:px-8">
-          <div className="product-overview-atmosphere" aria-hidden="true"><WorkspaceParticleBloom /></div>
-          <div className="relative z-10 mx-auto max-w-7xl">
-            <div className="product-section-heading">
-              <h2>A clearer picture starts here.</h2>
-              <p>Financial decisions don’t happen in isolation. Aperture brings the context, your position, and the next question together.</p>
-            </div>
-            <div className="product-capabilities">
-              {capabilities.map(({ title, description }) => <div key={title}><h3>{title}</h3><p>{description}</p></div>)}
-            </div>
-            <figure className="product-screen product-screen-wide">
-              <Image src="/media/market-workspace-current.jpg" alt="Aperture Markets workspace showing a cross-asset market monitor" width={1512} height={741} sizes="(max-width: 1280px) 100vw, 1280px" />
-              <figcaption>Aperture Markets · captured 6 November 2026; market values are historical</figcaption>
-            </figure>
+        <section id="product" className="frame home-section">
+          <div>
+            <h2>From global markets<br />to <em>your goals.</em></h2>
+            <Link href="/app" className="text-link" prefetch={false}><ScanLine size={18} /> Open overview <ArrowRight size={16} /></Link>
+          </div>
+          <div className="tool-list">
+            {tools.map(({ name, href, icon: Icon, detail }) => (
+              <Link key={name} href={href} prefetch={false}>
+                <Icon aria-hidden="true" />
+                <div><h3>{name}</h3><p>{detail}</p></div>
+                <ArrowUpRight size={19} />
+              </Link>
+            ))}
           </div>
         </section>
-
-        <section id="security" className="product-section product-trust scroll-mt-24 px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2 lg:gap-24">
-            <div className="product-section-heading"><h2>Built for thoughtful decisions.</h2><p>Your judgment stays at the center. Aperture offers context and tools, with the boundaries made clear.</p></div>
-            <div className="product-trust-list">
-              <div><Check aria-hidden="true" size={18} /><p><strong>Private by design.</strong> Account access and ownership checks protect user-owned workspace data.</p></div>
-              <div><Check aria-hidden="true" size={18} /><p><strong>Assumptions in view.</strong> Planning scenarios are illustrations, not forecasts or promises.</p></div>
-              <div><Check aria-hidden="true" size={18} /><p><strong>Market context.</strong> Data comes from supported providers, with freshness shown where available.</p></div>
-              <div><Check aria-hidden="true" size={18} /><p><strong>Research, not execution.</strong> No brokerage, trading, or personalized investment advice.</p></div>
-              <Link href="/privacy" className="product-inline-link">Read our privacy policy <ArrowRight size={16} aria-hidden="true" /></Link>
-            </div>
+        <PlannerPreview />
+        <section id="security" className="frame home-section">
+          <div>
+            <h2>Your data stays<br /><em>in your hands.</em></h2>
+            <Link href="/privacy" className="text-link">Read our privacy policy <ArrowRight size={16} /></Link>
+          </div>
+          <div className="trust-list">
+            <div><h3>Account access</h3><p>Signing in identifies you. Ownership checks restrict access to the portfolios and watchlists you create.</p></div>
+            <div><h3>Sources and assumptions</h3><p>Check provider timestamps and coverage gaps in Markets. Review the inputs behind each planning scenario.</p></div>
+            <div><h3>Research only</h3><p>Aperture does not place trades, connect to a brokerage or provide personalized investment advice.</p></div>
           </div>
         </section>
-
       </div>
     </MarketingPage>
   );

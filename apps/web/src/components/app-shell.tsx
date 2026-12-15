@@ -9,33 +9,19 @@ import { WorkspaceNavigation } from "@/components/workspace-navigation";
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="page-stage workspace-stage min-h-dvh text-white">
-      <aside className="workspace-sidebar fixed inset-y-4 left-4 z-20 hidden w-72 rounded-[1.2rem] p-5 shadow-[0_28px_76px_rgba(0,0,0,0.38)] backdrop-blur-2xl xl:flex xl:flex-col">
-        <div className="px-3 py-2">
+      <header className="desk-header">
+        <div className="desk-width">
           <BrandMark />
-        </div>
-        <WorkspaceNavigation />
-        <div className="mt-auto flex items-center gap-2 border-t border-white/10 pt-4">
-          <Link href="/app/settings" className="flex min-h-11 flex-1 items-center rounded-lg px-2 text-sm text-zinc-400 hover:text-cyan-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200/50">Settings</Link>
-          <UserButton userProfileMode="navigation" userProfileUrl="/app/settings/account" />
-        </div>
-      </aside>
-      <div className="relative z-10 xl:pl-80">
-        <header className="sticky top-0 z-20 bg-[#0e1718] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 lg:px-8 xl:hidden">
-          <div className="glass-surface rounded-[1.1rem] p-2.5 sm:p-3">
-            <div className="flex flex-wrap items-center gap-2.5 md:flex-nowrap md:gap-4">
-              <BrandMark compact />
-              <div className="order-2 ml-auto shrink-0 md:order-3 md:ml-0">
-                <div className="flex items-center gap-1">
-                  <Link href="/app/settings" aria-label="Settings" className="inline-flex size-11 items-center justify-center rounded-lg text-zinc-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-200"><Settings className="size-4" /></Link>
-                  <UserButton userProfileMode="navigation" userProfileUrl="/app/settings/account" />
-                </div>
-              </div>
-              <WorkspaceNavigation compact />
-            </div>
+          <WorkspaceNavigation />
+          <div className="flex items-center gap-3">
+            <Link href="/app/settings" aria-label="Settings" className="inline-flex size-11 items-center justify-center rounded-full text-zinc-300 hover:bg-white/5 hover:text-white">
+              <Settings className="size-5" />
+            </Link>
+            <UserButton userProfileMode="navigation" userProfileUrl="/app/settings/account" />
           </div>
-        </header>
-        <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl scroll-mt-40 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:scroll-mt-0 xl:py-8">{children}</main>
-      </div>
+        </div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="desk-width">{children}</main>
     </div>
   );
 }
